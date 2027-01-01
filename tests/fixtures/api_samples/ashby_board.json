@@ -1,0 +1,39 @@
+{
+  "apiVersion": "1",
+  "jobs": [
+    {
+      "id": "f1e2d3c4-b5a6-4789-9abc-def012345678",
+      "title": "Product Designer",
+      "department": "Design",
+      "team": "Core",
+      "employmentType": "FullTime",
+      "location": "Remote - Germany",
+      "secondaryLocations": [{"location": "Vienna", "address": {"postalAddress": {"addressCountry": "Austria"}}}],
+      "publishedAt": "2026-12-01T08:00:00.000+00:00",
+      "isListed": true,
+      "isRemote": true,
+      "workplaceType": "Remote",
+      "address": {"postalAddress": {"addressLocality": "Berlin", "addressCountry": "Germany"}},
+      "jobUrl": "https://jobs.ashbyhq.com/northwind/f1e2d3c4-b5a6-4789-9abc-def012345678",
+      "applyUrl": "https://jobs.ashbyhq.com/northwind/f1e2d3c4-b5a6-4789-9abc-def012345678/application",
+      "descriptionHtml": "<p>Shape the design system of our logistics platform together with engineering and research.</p><h2>What you bring</h2><ul><li>Portfolio of shipped B2B products</li><li>Figma expertise</li></ul>",
+      "descriptionPlain": "Shape the design system of our logistics platform.",
+      "compensation": {
+        "compensationTierSummary": "\u20ac70K \u2013 \u20ac85K",
+        "summaryComponents": [
+          {"compensationType": "Salary", "interval": "1 YEAR", "currencyCode": "EUR", "minValue": 70000, "maxValue": 85000},
+          {"compensationType": "EquityPercentage", "interval": "NONE", "minValue": 0.1, "maxValue": 0.2}
+        ]
+      }
+    },
+    {
+      "title": "Internal Referral Pool",
+      "isListed": false,
+      "location": "Berlin",
+      "employmentType": "FullTime",
+      "publishedAt": "2026-10-01T08:00:00.000+00:00",
+      "jobUrl": "https://jobs.ashbyhq.com/northwind/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "descriptionHtml": "<p>Not public.</p>"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% block content %}
+<a href="/#jobs">← Open positions</a>
+<h1>{{job.title}}</h1><h3>{{job.company}} · {{job.location or ''}}</h3>
+<p>{{job.country or ''}} · {{job.language or ''}} · {{job.status}} · {{job.access_mode or 'manual'}}</p>
+<article><a href="{{job.url}}" rel="noreferrer" target="_blank">Open job page ↗</a>
+{% for a in job.also_listed %}<br><a href="{{a.url}}" rel="noreferrer" target="_blank">Also listed on {{a.source}}</a>{% endfor %}
+{% if match %}<p><b>{{"%.0f"|format(match.score*100)}}%</b> · {{match.explanation}}</p>
+{% if match.gaps %}<p>Check gaps: {{match.gaps|join(', ')}}</p>{% endif %}{% endif %}
+<details><summary>Posting text</summary><pre>{{job.description_text}}</pre></details>
+{% if uncertain %}<p class="notice">Submission attempted but not confirmed. Do not resubmit.
+Check the portal or your email for a receipt before marking this application as applied.</p>
+{% elif job.status=='open' and not (current and current.submitted_at) %}
+<form action="/prepare/{{job.id}}" method="post" class="row">{{auth()}}
+<label>Scope <select name="scope">{% for scope in ['minimal','standard','extended'] %}<option {% if scope==config.oneclick_scope %}selected{% endif %}>{{scope}}</option>{% endfor %}</select></label>
+<button>Prepare application</button><button class="quiet" name="slots_only" value="true">Slots only · no model</button></form>
+{% endif %}</article>
+{% if draft %}<section id="review"><h2>Review · {{current.status}}</h2>
+<article><b>{{draft.layout.name}} · {{draft.layout.language}}</b><p>{{draft.layout.reason}}</p>
+{% for i in report.issues %}<p class="{{i.severity}}">{{i.severity|upper}} · {{i.message}} {{i.location or ''}}</p>{% endfor %}
+<details><summary>Changes from originals</summary><pre class="diff">{% for line in diff.splitlines() %}<span class="{{'added' if line.startswith('+') else 'removed' if line.startswith('-') else ''}}">{{line}}</span>
+{% endfor %}</pre></details>
+{% for name in ['resume','cover_letter'] %}<section><h3>{{name.replace('_',' ')|title}}</h3>
+{% for ext in ['pdf','docx'] %}<a href="/documents/{{current.id}}/{{name}}.{{ext}}">{{ext|upper}}</a> {% endfor %}
+<iframe title="{{name}}" src="/documents/{{current.id}}/{{name}}.pdf"></iframe></section>{% endfor %}
+<h3>Application answers</h3><pre id="answers">{{answers}}</pre><button type="button" id="copy">Copy answers</button>
+<p><a href="/documents/{{current.id}}/posting.md">Posting snapshot</a> · <a href="/documents/{{current.id}}/draft.json">Source citations</a></p>
+{% if pending %}<aside class="notice"><b>Needs your input</b>
+<ul>{% for question in pending %}<li>{{question}}</li>{% endfor %}</ul>
+Open the original posting and check its status before completing it manually.</aside>{% endif %}
+{% for name in previews %}<a href="/documents/{{current.id}}/{{name}}">{{name}}</a> {% endfor %}
+{% if not uncertain and job.status=='open' %}
+{% if current.status=='drafted' %}
+<form method="post" action="/approve/{{current.id}}">{{auth()}}<input type="hidden" name="version" value="{{version}}">
+<label><input type="checkbox" required name="proofread"> I checked the PDFs, wording, language and facts against my resume.</label>
+<button>Approve this version · does not submit</button></form>
+{% elif current.status=='approved' and job.access_mode!='notify_only' %}<p>For a supported public form, run <code>companysearcher apply {{current.id}}</code> to preview. Add <code>--live</code> for interactive application. Use <code>--suggest</code> to request local contact-field suggestions.</p>
+{% elif current.status=='approved' %}<p>Manual application only. Use the reviewed files on the original posting.</p>{% endif %}{% endif %}
+</article></section>{% endif %}
+<section id="history"><h2>Tracking</h2><article>
+{% if not (current and current.submitted_at) and job.status=='open' %}
+<form method="post" action="/track/{{job.id}}">{{auth()}}<label><input required type="checkbox"> I confirmed that this application was submitted</label>
+<button name="state" value="submitted">Mark as applied</button></form>{% endif %}
+<form method="post" action="/track/{{job.id}}" class="row">{{auth()}}
+<select name="state" aria-label="Status">{% for state in (['acknowledged','interview','offer','rejected','withdrawn','ghosted'] if current and current.submitted_at else ['shortlisted','withdrawn']) %}
+<option>{{state}}</option>{% endfor %}</select>
+<input class="grow" name="note" placeholder="Contact, interview round or notes"><button class="quiet">Record update</button></form>
+{% for e in history %}<p>{{e.at.strftime('%Y-%m-%d %H:%M')}} UTC · <b>{{e.status}}</b> · {{e.note}}</p>{% endfor %}
+</article></section>{% endblock %}

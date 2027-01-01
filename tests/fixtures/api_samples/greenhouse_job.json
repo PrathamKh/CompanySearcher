@@ -1,0 +1,15 @@
+{
+  "id": 4012345,
+  "title": "Senior Backend Engineer (Python)",
+  "company_name": "Acme Robotics",
+  "requisition_id": "ENG-142",
+  "language": "en",
+  "location": {"name": "Berlin, Germany"},
+  "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/4012345",
+  "first_published": "2026-11-18T09:00:00-05:00",
+  "updated_at": "2026-11-20T10:15:00-05:00",
+  "content": "&lt;p&gt;We build warehouse robots. Hybrid work: three days a week in our Berlin office.&lt;/p&gt;",
+  "pay_input_ranges": [
+    {"min_cents": 7000000, "max_cents": 9000000, "currency_type": "EUR", "title": "Berlin salary range", "blurb": "Base salary"}
+  ]
+}

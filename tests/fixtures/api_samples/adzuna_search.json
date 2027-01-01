@@ -1,0 +1,35 @@
+{
+  "count": 2,
+  "mean": 61000,
+  "results": [
+    {
+      "id": "4987654321",
+      "title": "<strong>Python</strong> Developer",
+      "description": "We are looking for a Python developer to join our fintech team in Hamburg. You will build payment APIs\u2026",
+      "created": "2026-12-04T07:21:15Z",
+      "redirect_url": "https://www.adzuna.de/land/ad/4987654321?se=AbCdEf&utm_medium=api&utm_source=6eda9a47&v=1234",
+      "company": {"display_name": "Fintech Nord GmbH", "__CLASS__": "Adzuna::API::Response::Company"},
+      "location": {"display_name": "Hamburg, Deutschland", "area": ["Deutschland", "Hamburg"]},
+      "category": {"label": "IT-Stellen", "tag": "it-jobs"},
+      "salary_min": 60000,
+      "salary_max": 72000,
+      "salary_is_predicted": "0",
+      "contract_type": "permanent",
+      "contract_time": "full_time",
+      "latitude": 53.55,
+      "longitude": 9.99
+    },
+    {
+      "id": "4987650000",
+      "title": "Backend Engineer",
+      "description": "Backend role in a small cloud team.",
+      "created": "2026-12-03T07:21:15Z",
+      "redirect_url": "https://www.adzuna.de/details/4987650000?utm_source=6eda9a47",
+      "company": {"display_name": "Cloudy GmbH"},
+      "location": {"display_name": "Berlin"},
+      "salary_min": 55000.5,
+      "salary_max": 55000.5,
+      "salary_is_predicted": 1
+    }
+  ]
+}

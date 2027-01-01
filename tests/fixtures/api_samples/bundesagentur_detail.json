@@ -1,0 +1,13 @@
+{
+  "referenznummer": "10000-1198765432-S",
+  "stellenangebotsTitel": "Softwareentwickler Java (m/w/d)",
+  "stellenangebotsBeschreibung": "<p>Wir entwickeln Fachanwendungen f\u00fcr Beh\u00f6rden und suchen Verst\u00e4rkung f\u00fcr unser Team in Berlin. Sie arbeiten mit modernen Werkzeugen an langlebigen Systemen.</p><p><b>Ihr Profil</b></p><ul><li>Abgeschlossenes Studium der Informatik</li><li>Sehr gute Java-Kenntnisse</li></ul>",
+  "arbeitgeber": "Beispiel IT GmbH",
+  "arbeitsorte": [{"land": "Deutschland", "region": "Berlin", "plz": "10115", "ort": "Berlin"}],
+  "arbeitszeitmodelle": ["VOLLZEIT", "HEIM_TELEARBEIT"],
+  "befristung": "UNBEFRISTET",
+  "aktuelleVeroeffentlichungsdatum": "2026-12-03",
+  "ersteVeroeffentlichungsdatum": "2026-12-01",
+  "allianzpartnerUrl": "https://www.stepstone.de/stellenangebote--Softwareentwickler-Java-Berlin-Beispiel-IT--123456-inline.html",
+  "verguetung": "nach Vereinbarung"
+}

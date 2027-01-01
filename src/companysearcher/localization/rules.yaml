@@ -1,0 +1,46 @@
+formats:
+  DE: {name: Lebenslauf, language: de, date: "%d.%m.%Y", pages: 2, paper: A4, accent: "#19446B"}
+  UK: {name: UK CV, language: en, date: "%d/%m/%Y", pages: 2, paper: A4, accent: "#263747"}
+  US: {name: US resume, language: en, date: "%m/%d/%Y", pages: 1, paper: Letter, accent: "#181818"}
+  NL: {name: Nederlands cv, language: nl, date: "%d-%m-%Y", pages: 2, paper: A4, accent: "#15564C"}
+  FR: {name: CV français, language: fr, date: "%d/%m/%Y", pages: 1, paper: A4, accent: "#224775"}
+  EU: {name: Europass-style CV, language: en, date: "%d/%m/%Y", pages: 3, paper: A4, accent: "#003399"}
+personal: {photo: omit, date_of_birth: omit, marital_status: omit}
+order: [summary, skill, experience, education, certification, project, language]
+languages:
+  en:
+    headings: [Profile, Skills, Experience, Education, Certifications, Projects, Languages]
+    greeting: Dear hiring team,
+    named: "Dear {contact},"
+    opening: "I am applying for the position of {role} at {company}."
+    why: "Your focus on {skills} is what interests me in this role."
+    skills: "My relevant skills include {skills}."
+    close: "Thank you for considering my application. I would welcome the opportunity to discuss the role with you."
+    sign: "Kind regards,"
+  de:
+    headings: [Profil, Kenntnisse, Berufserfahrung, Ausbildung, Zertifikate, Projekte, Sprachen]
+    greeting: Sehr geehrte Damen und Herren,
+    named: "Guten Tag {contact},"
+    opening: "hiermit bewerbe ich mich bei {company} um die Stelle „{role}“."
+    why: "An dieser Stelle interessiert mich besonders der Schwerpunkt auf {skills}."
+    skills: "Zu meinen relevanten Kenntnissen gehören: {skills}."
+    close: "Vielen Dank für die Prüfung meiner Bewerbung. Über ein persönliches Gespräch würde ich mich freuen."
+    sign: Mit freundlichen Grüßen
+  fr:
+    headings: [Profil, Compétences, Expérience professionnelle, Formation, Certifications, Projets, Langues]
+    greeting: "Madame, Monsieur,"
+    named: "Bonjour {contact},"
+    opening: "Je vous présente ma candidature au poste de {role} chez {company}."
+    why: "Ce qui m’intéresse particulièrement dans ce poste est la place accordée à {skills}."
+    skills: "Voici les compétences que je peux mettre à votre service : {skills}."
+    close: "Je vous remercie de l’attention portée à ma candidature et reste à votre disposition pour un entretien."
+    sign: "Cordialement,"
+  nl:
+    headings: [Profiel, Vaardigheden, Werkervaring, Opleiding, Certificaten, Projecten, Talen]
+    greeting: Geachte heer of mevrouw,
+    named: "Beste {contact},"
+    opening: "Graag solliciteer ik naar de functie van {role} bij {company}."
+    why: "De aandacht voor {skills} maakt deze functie voor mij bijzonder interessant."
+    skills: "Mijn relevante vaardigheden zijn onder andere {skills}."
+    close: "Dank u voor het overwegen van mijn sollicitatie. Graag licht ik mijn motivatie toe in een gesprek."
+    sign: "Met vriendelijke groet,"

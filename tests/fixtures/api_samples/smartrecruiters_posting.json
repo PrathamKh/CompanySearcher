@@ -1,0 +1,21 @@
+{
+  "id": "744000012345678",
+  "name": "Embedded Software Engineer (f/m/d)",
+  "refNumber": "REF-2231",
+  "company": {"identifier": "Contoso", "name": "Contoso GmbH"},
+  "releasedDate": "2026-12-02T09:30:00.000Z",
+  "location": {"city": "Stuttgart", "region": "BW", "country": "de", "remote": false, "fullLocation": "Stuttgart, BW, Germany"},
+  "typeOfEmployment": {"label": "Full-time"},
+  "language": {"code": "en"},
+  "active": true,
+  "postingUrl": "https://jobs.smartrecruiters.com/Contoso/744000012345678-embedded-software-engineer-f-m-d-",
+  "applyUrl": "https://jobs.smartrecruiters.com/Contoso/744000012345678-embedded-software-engineer-f-m-d-?oga=true",
+  "jobAd": {
+    "sections": {
+      "companyDescription": {"title": "Company Description", "text": "<p>Contoso builds braking systems for commercial vehicles.</p>"},
+      "jobDescription": {"title": "Job Description", "text": "<p>Develop firmware for safety-critical controllers in C and C++.</p>"},
+      "qualifications": {"title": "Qualifications", "text": "<ul><li>Degree in electrical engineering</li><li>Experience with AUTOSAR</li></ul>"},
+      "additionalInformation": {"title": "Additional Information", "text": "<p>Hybrid working model with two office days per week.</p>"}
+    }
+  }
+}

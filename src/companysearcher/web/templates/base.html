@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CompanySearcher · Local workspace</title><link href="/static/style.css" rel="stylesheet">
+<script defer src="/static/app.js"></script></head><body>
+{% macro auth() %}<input type="hidden" name="csrf" value="{{csrf}}">{% endmacro %}
+<header><nav><a class="brand" href="/">CompanySearcher</a>
+<a href="/#jobs">Jobs</a><a href="/#searches">Searches</a><a href="/#tracker">Tracker</a>
+<a href="/#inbox">Inbox</a><a href="/#profile">Profile</a></nav></header>
+<main>{% block content %}{% endblock %}</main>
+<footer>Local workspace · No automatic submissions</footer></body></html>

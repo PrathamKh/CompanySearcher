@@ -1,0 +1,27 @@
+{
+  "stellenangebote": [
+    {
+      "beruf": "Softwareentwickler/in",
+      "titel": "Softwareentwickler Java (m/w/d)",
+      "refnr": "10000-1198765432-S",
+      "arbeitsort": {"plz": "10115", "ort": "Berlin", "region": "Berlin", "land": "Deutschland", "koordinaten": {"lat": 52.53, "lon": 13.38}},
+      "arbeitgeber": "Beispiel IT GmbH",
+      "aktuelleVeroeffentlichungsdatum": "2026-12-03",
+      "modifikationsTimestamp": "2026-12-03T08:12:00.000",
+      "eintrittsdatum": "2027-01-01",
+      "kundennummerHash": "abc123",
+      "externeUrl": "https://www.stepstone.de/stellenangebote--Softwareentwickler-Java-Berlin-Beispiel-IT--123456-inline.html"
+    },
+    {
+      "beruf": "Fachinformatiker/in - Anwendungsentwicklung",
+      "refnr": "12265-0000123456-S",
+      "arbeitsort": {"ort": "Wien", "land": "\u00d6sterreich"},
+      "arbeitgeber": "Muster AG",
+      "aktuelleVeroeffentlichungsdatum": "2026-12-02",
+      "externeUrl": "https://www.arbeitsagentur.de/jobsuche/suche?was=java"
+    }
+  ],
+  "maxErgebnisse": "2",
+  "page": 1,
+  "size": 25
+}

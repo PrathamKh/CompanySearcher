@@ -1,0 +1,20 @@
+:root{font:16px/1.55 system-ui,sans-serif;color:#182d39;background:#f4f6f8;--ink:#11384a;--teal:#086651}
+*{box-sizing:border-box}body{margin:0}main,nav,footer{width:min(1020px,93%);margin:auto}
+header{background:var(--ink)}nav,.row,.intro{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+nav{padding:16px 0}nav a{color:white;text-decoration:none}a{color:var(--teal);overflow-wrap:anywhere}
+.brand,.title{font-weight:730;font-size:1.15rem}.brand{margin-right:auto}
+main,footer{padding:30px 0}footer,small{color:#566e79}.intro{justify-content:space-between;margin-bottom:20px}
+h1,h2,h3{line-height:1.2;color:var(--ink);margin:.3em 0 .45em}h1{font-size:clamp(1.8rem,5vw,2.7rem)}
+section{margin-top:30px}summary{cursor:pointer;font-weight:600;color:var(--ink)}
+article,details,.notice{border:1px solid #dce3e7;border-radius:12px;background:white;padding:18px 22px;margin:12px 0}
+.row+.row{border-top:1px solid #dce3e7}.row{padding-block:13px}.grow{flex:1;min-width:155px;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:0 16px}
+.pill,.score{display:inline-block;border-radius:9px;background:#e3f6ef;color:var(--teal);padding:7px 12px;margin-right:4px}
+.score{font-weight:700;font-size:1.2rem}.notice,.warning{color:#7f5000;background:#fff7df}
+button,.button,input,select,textarea{font:inherit;padding:9px 13px;border-radius:7px;border:1px solid #adbdc5;max-width:100%}
+button,.button{cursor:pointer;font-weight:620;color:white;background:var(--teal);border-color:var(--teal);text-decoration:none}
+button:hover,.button:hover{filter:brightness(1.13)}.quiet{color:var(--teal);background:white}
+label{display:block;margin:12px 0;font-weight:550;font-size:.92rem}label input:not([type=checkbox]),textarea{display:block;width:100%;margin-top:4px}
+textarea{min-height:115px}pre,code{white-space:pre-wrap;overflow-wrap:anywhere}pre{font:inherit}
+iframe{width:100%;height:570px;border:0;margin-top:10px}.blocker,.removed{color:#a02d26}.added{color:var(--teal)}
+@media(max-width:600px){nav{gap:10px}.brand{width:100%}.row{gap:8px}article,details{padding:14px}iframe{height:390px}}

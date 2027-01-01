@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block content %}
+<h1>Review translations · {{lang}}</h1>
+<p>Compare every line. Reject the set if any claim, degree, employer or tool changed. Only an approved set can be reused.</p>
+{% for line in lines %}<article><small>{{line.id}}</small><p>{{index[line.id].text}}</p><b>{{line.text}}</b></article>{% endfor %}
+<form action="/translate/confirm" method="post">{{auth()}}<input type="hidden" name="key" value="{{key}}">
+<label><input type="checkbox" name="verified" required> I verified each translation against the original. No new claims were added.</label>
+<button>Approve translations</button> <a href="/#profile">Reject and return</a></form>
+{% endblock %}
