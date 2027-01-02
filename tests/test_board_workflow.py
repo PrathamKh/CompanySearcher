@@ -1,3 +1,4 @@
+import base64
 import json
 from pathlib import Path
 
@@ -115,3 +116,28 @@ def test_invalid_specs_not_saved():
     )
     assert result.exit_code != 0 and "Unsupported Adzuna country" in result.output
     assert not repos.list_searches()
+
+
+def test_bundesagentur_fetches_body_before_language_and_keyword_filter(transport, notifier):
+    responses, requests = transport
+    host = "rest.arbeitsagentur.de"
+    root = "/jobboerse/jobsuche-service/pc"
+    summary = json.loads((SAMPLES / "bundesagentur_search.json").read_bytes())
+    detail = json.loads((SAMPLES / "bundesagentur_detail.json").read_bytes())
+    code = base64.b64encode(detail["referenznummer"].encode()).decode()
+    responses[host, root + "/v6/jobs"] = (200, summary)
+    responses[host, root + "/v4/jobdetails/" + code] = (200, detail)
+    result = scan.run(
+        SearchQuery(
+            sources=["bundesagentur"],
+            use_model=False,
+            keywords=["Informatik"],
+            limit=1,
+            languages=["de"],
+        ),
+        notify=notifier.send,
+    )
+    assert not result.errors and result.new == 1 and requests == [host, host]
+    [job] = repos.list_postings()
+    assert "Informatik" in job.description_text and job.language == "de"
+    assert "stepstone" in job.also_listed[0].url

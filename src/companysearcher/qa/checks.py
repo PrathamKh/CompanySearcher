@@ -6,7 +6,15 @@ from langdetect import DetectorFactory, LangDetectException, detect
 from pydantic import BaseModel, Field
 
 from companysearcher.config import get_settings
-from companysearcher.domain import JobPosting, LLMTask, Profile, QAIssue, QAReport, Severity
+from companysearcher.domain import (
+    FactKind,
+    JobPosting,
+    LLMTask,
+    Profile,
+    QAIssue,
+    QAReport,
+    Severity,
+)
 from companysearcher.interfaces import LLMClient
 from companysearcher.matching.score import contains
 from companysearcher.profile.ingest import EMAIL, PHONE, validate
@@ -76,6 +84,14 @@ def check(
     def issue(code, msg, severity=Severity.blocker):
         report.issues.append(QAIssue(code=code, message=msg, severity=severity))
 
+    unclassified = sum(f.kind == FactKind.other for f in profile.facts)
+    if unclassified:
+        issue(
+            "unclassified",
+            f"{unclassified} unclassified lines omitted. Review the profile "
+            "categories before approval.",
+            Severity.warning,
+        )
     if re.search(r"\{\{|\}\}|\[(?:company|date|title|name|insert|place)[^]]*]|�|Ã.|â€", text, re.I):
         issue("placeholder", "Unfilled slot or encoding error.")
     if job.company not in letter or job.title not in letter:

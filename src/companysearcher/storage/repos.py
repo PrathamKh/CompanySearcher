@@ -60,6 +60,21 @@ def load_profile() -> Profile | None:
         return Profile.model_validate_json(row.payload) if row else None
 
 
+def primary_posting(previous: JobPosting, posting: JobPosting) -> JobPosting:
+    if previous.status != PostingStatus.open:
+        return posting
+    if posting.access_mode == SourceAccessMode.notify_only:
+        if previous.access_mode != SourceAccessMode.notify_only or posting.needs_description:
+            return previous
+        if previous.needs_description:
+            return posting
+    if previous.source == posting.source or (
+        posting.access_mode == SourceAccessMode.api and previous.access_mode != SourceAccessMode.api
+    ):
+        return posting
+    return previous
+
+
 def upsert_posting(posting: JobPosting, score: float | None = None) -> bool:
     """Store a posting. Returns True when it was not seen before."""
     with session_scope() as s:
@@ -76,15 +91,8 @@ def upsert_posting(posting: JobPosting, score: float | None = None) -> bool:
             )
             return True
         previous = JobPosting.model_validate_json(row.payload)
-        promote = (
-            previous.source == posting.source
-            or previous.status != PostingStatus.open
-            or (
-                posting.access_mode == SourceAccessMode.api
-                and previous.access_mode != SourceAccessMode.api
-            )
-        )
-        main, other = (posting, previous) if promote else (previous, posting)
+        main = primary_posting(previous, posting)
+        other = previous if main is posting else posting
         links = [*previous.also_listed, *posting.also_listed]
         if main.source != other.source or (
             other.access_mode == SourceAccessMode.notify_only and other.url != main.url

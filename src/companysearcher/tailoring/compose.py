@@ -111,7 +111,7 @@ def compose(
     experience = []
     chosen = {b.id for b in bullets}
     for f in profile.facts:
-        if f.kind in ("contact", "summary", "skill"):
+        if f.kind in ("contact", "summary", "skill", "other"):
             continue
         if f.kind in ("education", "language", "project", "certification"):
             sections.setdefault(f.kind.value, []).append(f)
@@ -166,6 +166,16 @@ def compose(
         if evidence:
             letter.extend(localized(profile, f, layout.language) for f in evidence)
             citations["letter_evidence"] = [f.id for f in evidence]
+    else:
+        # Old letters are not evidence. Reuse only paragraphs backed verbatim by
+        # reviewed resume lines, using their approved translations when available.
+        original = profile.documents.get("letter0", "")
+        by_text = {f.text: f for f in profile.facts if f.kind in ("summary", "achievement")}
+        for paragraph in re.split(r"\n\s*\n", original):
+            fact = by_text.get(paragraph.strip())
+            if fact:
+                letter.append(localized(profile, fact, layout.language))
+                citations.setdefault("letter_evidence", []).append(fact.id)
     letter.extend([wording["close"], wording["sign"], identity.name])
     return Draft(
         layout=layout,

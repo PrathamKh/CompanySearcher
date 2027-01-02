@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 from typer.testing import CliRunner
 
-from companysearcher import config
+from companysearcher import __version__, config
 from companysearcher.cli import app
 from companysearcher.domain import (
     Fact,
@@ -74,4 +74,4 @@ def test_config_env(monkeypatch, home):
 def test_cli_version():
     res = CliRunner().invoke(app, ["version"])
     assert res.exit_code == 0
-    assert "0.1.0" in res.output
+    assert res.output.strip() == __version__

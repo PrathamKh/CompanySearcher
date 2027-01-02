@@ -1,0 +1,64 @@
+<section class="panel" id="profile">
+  <h1>Profile and preferences</h1>
+  <article>
+    <h2>Source documents</h2>
+    <p>Only your resume supplies facts. Importing a new profile replaces your existing review and translations.</p>
+    <form method="post" action="/profile" enctype="multipart/form-data">{{auth()}}
+      <div class="grid">
+        <label>Resume · PDF, DOCX, TXT or Markdown<input type="file" required name="resume" accept=".pdf,.docx,.txt,.md"></label>
+        <label>Cover letter · optional, not a source of facts<input type="file" name="letter" accept=".pdf,.docx,.txt,.md"></label>
+      </div>
+      <label><input type="checkbox" name="offline" checked> Import without a model</label>
+      <button>{{'Replace profile' if profile else 'Import profile'}}</button>
+    </form>
+  </article>
+  {% if profile %}
+  <article><h2>{{'Verified' if profile.reviewed else 'Check each line'}} · {{profile.facts|length}} facts</h2>
+    <p>Lines labeled “other” are omitted. Assign the appropriate category to each line you want to include. Contact details come from the fields below. Minimal mode reuses only letter paragraphs that exactly match a reviewed resume summary or achievement.</p>
+    <form method="post" action="/profile/review">{{auth()}}
+      <input type="hidden" name="version" value="{{profile_version(profile)}}">
+      <div class="grid">{% for key in ['name','email','phone','city'] %}
+        <label>{{key|title}}<input name="{{key}}" value="{{profile.identity[key] or ''}}"></label>
+      {% endfor %}</div>
+      {% for fact in profile.facts %}
+      <div class="row"><span class="grow">{{fact.text}}</span>
+        <select name="{{fact.id}}" aria-label="Category {{loop.index}}">
+          {% for kind in categories %}<option {% if fact.kind==kind %}selected{% endif %}>{{kind}}</option>{% endfor %}
+        </select>
+      </div>
+      {% endfor %}
+      <label><input type="checkbox" name="checked" required> I checked the facts, contact details and categories against my resume.</label>
+      <button>Confirm profile</button>
+    </form>
+  </article>
+  {% if profile.reviewed %}
+  <article>
+    <h2>Reusable translations</h2>
+    <p>Review translations of your profile and achievements once per language. Titles, credentials and skills stay locked.</p>
+    <form action="/translate" method="post">{{auth()}}
+      <select name="lang" aria-label="Translate to">{% for code in ['de','en','fr','nl'] %}<option>{{code}}</option>{% endfor %}</select>
+      <button>Propose translations locally</button>
+    </form>
+  </article>
+  {% endif %}
+  {% endif %}
+  <article>
+    <h2>Matching preferences</h2>
+    <p>Applies to all searches. Separate list entries with commas; leave blank to avoid a restriction.</p>
+    <form method="post" action="/preferences">{{auth()}}
+      <div class="grid">
+        {% for field,label in [('titles','Job titles'),('locations','Locations'),('countries','Country codes'),
+                              ('languages','Posting languages'),('blocklist_companies','Excluded employers'),
+                              ('blocklist_keywords','Excluded words')] %}
+        <label>{{label}}<input name="{{field}}" value="{{prefs[field]|join(', ')}}"></label>
+        {% endfor %}
+        {{remote(prefs.remote)}}
+        <label>Minimum salary<input type="number" min="0" step="any" name="min_salary" value="{{prefs.min_salary if prefs.min_salary is not none else ''}}"></label>
+        <label>Work authorization · country codes<input name="authorized" value="{{prefs.work_authorization.items()|selectattr('1')|map(attribute='0')|join(', ')}}"></label>
+        <label>Not authorized · country codes<input name="excluded" value="{{prefs.work_authorization.items()|rejectattr('1')|map(attribute='0')|join(', ')}}"></label>
+      </div>
+      <small>Salary periods and currencies are not converted. Authorization is a filter, never a screening answer.</small>
+      <p><button>Save preferences</button></p>
+    </form>
+  </article>
+</section>

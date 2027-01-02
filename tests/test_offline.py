@@ -22,10 +22,11 @@ def test_cli_offline_ledger_and_csv(tmp_path, monkeypatch):
         "Dev,Test,https://www.stepstone.de/jobs/2,Python,Berlin\n",
         encoding="utf8",
     )
-    imported = runner.invoke(cli, ["import-jobs", str(data)])
+    imported = runner.invoke(cli, ["import-jobs", str(data), "--country", "DE"])
     assert imported.exit_code == 0, imported.output
     assert len(repos.list_postings()) == 1
     job = repos.list_postings()[0]
+    assert job.country == "DE" and not job.language
     assert job.access_mode == "notify_only" and job.also_listed[0].source == "stepstone"
     assert runner.invoke(cli, ["jobs"]).exit_code == 0
     help_text = runner.invoke(cli, ["search", "--help"])

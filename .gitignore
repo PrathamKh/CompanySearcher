@@ -27,6 +27,9 @@ playwright-report/
 test-results/
 screenshots/
 exports/
+alerts/
+*.eml
+*.msg
 resumes/
 cover_letters/
 private/

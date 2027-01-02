@@ -104,3 +104,43 @@ def test_translations_need_separate_review_and_preserve_entities(pair, fake_llm)
         proposed.lines[-1].text = text
         with pytest.raises(GroundingViolation):
             approve_language(p, "en", proposed)
+
+
+def test_minimal_preserves_only_resume_backed_letter_paragraphs(pair):
+    job, _ = pair
+    p = review(
+        extract(
+            "Jane Doe\nMusterstraße 7\nGeburtsdatum: 01.01.1980\n"
+            "IT-Kenntnisse: Python, SQL\nBerufserfahrung\nSoftware entwickelt\n"
+            "Familienstand: ledig",
+            ["OldCorp\n\nSoftware entwickelt\n\nExpert in Ruby."],
+        )
+    )
+    draft = compose(p, job, scope="minimal")
+    assert "Software entwickelt" in draft.letter and draft.citations["letter_evidence"]
+    assert p.skills == ["Python", "SQL"]
+    for text in ("Musterstraße", "Geburtsdatum", "Familienstand", "Ruby", "OldCorp"):
+        assert text not in "\n".join(draft.resume + draft.letter)
+
+
+def test_batch_continues_and_reports_failures(monkeypatch, tmp_path):
+    from companysearcher.oneclick import service as docs
+
+    for name in ("One", "Two"):
+        job = JobPosting.create(
+            company=name, title="Dev", url="https://example.org", source="manual"
+        )
+        repos.upsert_posting(job, 1)
+        repos.mark_notified(job.id)
+    seen = []
+
+    def prepare_one(pid, slots_only):
+        seen.append(pid)
+        if len(seen) == 1:
+            raise CompanySearcherError("Missing source")
+        return tmp_path
+
+    monkeypatch.setattr(docs, "prepare", prepare_one)
+    with pytest.raises(CompanySearcherError, match="Prepared 1; 1 failed"):
+        docs.batch(0.5, True)
+    assert len(seen) == 2 and "Missing source" in repos.list_inbox()[0].body

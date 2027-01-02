@@ -20,19 +20,25 @@ The script does not install a model, Java or login tasks unless requested.
 
 1. In **Profile**, import your resume (PDF with selectable text, DOCX, TXT or Markdown) and
    optionally a letter for style. Check categories and contact fields against the original,
-   particularly mixed-column PDFs and dates. Confirm the ledger before preparing anything.
+   particularly mixed-column PDFs and dates. Lines marked **other** are omitted. In minimal mode,
+   only letter paragraphs matching reviewed resume summaries or achievements are reused.
+   Confirm the ledger before preparing anything.
    For a different language, review reusable translations of summaries and achievements.
-2. In **Searches**, enter a name, sources (for example `greenhouse:stripe`), optional keywords,
-   location/language filters, alert score and local cron schedule. Save and click **Scan now**.
+2. In **Searches**, enter a name, choose a feed (e.g. Bundesagentur for Germany) or specify
+   employer boards such as `greenhouse:stripe`. Set keywords, filters, alert score and local
+   schedule, then **Save and scan now**. New dashboard searches use keyword-only matching by
+   default. Uncheck that option to use your local model. Edit, pause or resume any saved search.
    The default is 08:00 daily. `0 */4 * * *` means every four hours. A board slug identifies
    an employer, not a country-wide search. Try a few employers before adding more.
 3. Check **Inbox** and run history. **Prepare application** creates a new version with a
    resume and cover letter in PDF and DOCX, posting snapshot, answers, QA, source citations
    and a diff. Inspect both PDFs. A blocker is not a successful check. Missing LanguageTool
    requires manual proofreading; other blocking issues must be corrected before approval.
+   Batch preparation continues after a failed job and lists individual errors in **Inbox**.
 4. **Approve** freezes a reviewed version for the interactive form helper, not submission.
    For manual-only sites, open the posting, use the package and **Mark as applied** only
-   after actually submitting. Record responses, interview rounds and contacts in the timeline.
+   after actually submitting. If a tracked job has since closed, you can still record a
+   prior submission from **Tracker**. Record responses, interview rounds and contacts in the timeline.
 5. Follow-up drafts appear after 7 days. Mark a follow-up done only after sending it yourself.
    No follow-up is emailed automatically. After two reminders and 14 more days of silence,
    a still-unanswered application becomes `ghosted`.
@@ -130,6 +136,44 @@ For an already-exported JobSpy CSV with `job_url,title,company,description` and 
 
 ## Sources and privacy
 
+### LinkedIn, StepStone and other portals
+
+**Job sources** offers manual search links for LinkedIn, StepStone, Indeed, Glassdoor and
+Google Jobs. Type a role and location, click the relevant portal and set up its official
+job alerts yourself. Employer-specific Workday listings are supported by URL import.
+The app does not read your mailbox, log in, bypass restrictions or simulate a live search
+on these portals. Choose one of these workflows:
+
+- **One listing:** paste the original URL, role, company and actual description under
+  **Job sources → Paste a posting**. Leave the language blank for the country default.
+- **One-time import:** upload a UTF-8 CSV (comma or semicolon separated) or saved `.eml`
+  under **Import alerts**. Each file is limited to 5 MB and 1,000 positions. CSV requires
+  `job_url,title,company,description`; optional columns are `location,country,language`.
+  The email reader supports a direct job link with its title and a `Company · Location`
+  line. It ignores attachments and never follows links. Tracking redirects, unsupported
+  cards and formats may not import. Choose **Jobs → Add description** on an imported email
+  card to paste the full posting and choose a country before drafting. Reimporting the
+  email will not overwrite that description. Use only trusted exports.
+- **Periodic matching:** save exports directly in the private `alerts` folder shown under
+  **Job sources**. Select the relevant portals under **Searches → Saved portal alerts**.
+  Each scheduled run reads the files locally, matches the supplied jobs, links duplicates
+  and notifies you of new matches. Email cards without a description can match on the title
+  but are not auto-drafted. A country or language filter excludes cards with missing metadata.
+  To replace an existing full description, import the corrected CSV directly or paste the
+  posting again with the same role, employer and location. Move obsolete files out of the folder. Their removal
+  does not close a tracked job. Verify availability on the portal before applying.
+
+```powershell
+companysearcher search "Python" --offline --source alerts:linkedin --source alerts:stepstone --save "Portal alerts"
+```
+
+Use `alerts:indeed`, `alerts:glassdoor`, `alerts:google` or `alerts:workday` for other
+portals. These explicit `alerts:` sources always stay local regardless of browser permissions.
+Use **Jobs** to filter results, **Inbox** for new matches and failures, and **Tracker**
+to record outcomes, review follow-ups or export CSV. **Profile** has editable preference fields.
+
+### Automatic public feeds
+
 Use public API board slugs `greenhouse:…`, `lever:…`, `lever-eu:…` (European Lever host),
 `ashby:…`, `smartrecruiters:…`, `bundesagentur` or `adzuna:de` (use `adzuna:gb` for the UK).
 For Adzuna run `companysearcher secret adzuna_id`
@@ -138,6 +182,10 @@ Respect each provider's terms, rate limits and geographic coverage.
 For Greenhouse, Lever and Ashby the scanner examines up to 500 ranked listings per board
 before capping matches for scoring. Search results are not guaranteed exhaustive. Adzuna
 does not provide an independent open-status check. Verify availability on the application page.
+Bundesagentur scans enrich up to 20 summaries with posting details before filtering. Later
+summaries may lack description text or language metadata. An unsuccessful individual model
+score is reported without stopping the other matches. Successful local scores are reused
+when the posting, profile, preferences, query and model routing are unchanged.
 
 LinkedIn, Indeed, StepStone, Glassdoor, Google Jobs and Workday browser discovery default
 to notify-only. Cross-links appear **only** from genuine alternative URLs on an allowed
@@ -151,38 +199,14 @@ printed by `companysearcher init`. Use a private Windows account and disk encryp
 Credentials go into the OS keyring. External connections are still needed for job discovery,
 installation, any opted-in messaging and applications. No automatic inference fallback to cloud.
 
-## First push to a personal GitHub repository
+## Updating an existing installation
 
-Use your personal laptop and GitHub account. Create an **empty private repository under
-your own username**, not an organization. In an isolated project on `main`, review the
-staged files and set a repository-local identity. Use the exact no-reply address in your
-personal GitHub email settings. Do not use a company login, email, or credential helper
-configured for a different account. Nothing in setup publishes the project.
-
-```powershell
-git remote -v  # Expect no remote. Stop if this is an existing or shared repository.
-git config --local user.name "YOUR PERSONAL NAME"
-git config --local user.email "YOUR PERSONAL GITHUB NOREPLY ADDRESS"
-git config --local credential.https://github.com.useHttpPath true
-git diff --cached --stat
-git var GIT_AUTHOR_IDENT
-git var GIT_COMMITTER_IDENT
-```
-
-If starting from an unpacked source archive without Git metadata, first run
-`git init -b main` and `git add .gitattributes .gitignore README.md THIRD_PARTY_NOTICES.md pyproject.toml docs openclaw_skill scripts src tests` **before** the checks above. Never stage a
-private data directory, model, export, credential or personal document.
-
-Only after verifying both identities and the staged files, replace the placeholders below.
-Check the resolved push URL before running the final command. If it changes owner or host,
-stop. Sign in as your personal GitHub user if prompted.
-
-```powershell
-git commit -m "Initial CompanySearcher release"
-git remote add personal https://YOUR_USERNAME@github.com/YOUR_USERNAME/YOUR_REPO.git
-git remote get-url --push --all personal
-git push -u personal main
-```
+Stop the running dashboard and back up the private directory printed by `companysearcher init`.
+For a clone, check `git remote -v` and run `git pull --ff-only` on the branch tracking the
+personal repository. For a source archive, extract it into a fresh directory instead. Follow
+**Quick start** again, keeping your private settings and `COMPANYSEARCHER_HOME` unchanged.
+Verify `companysearcher version` in the activated environment before restarting the dashboard.
+Do not commit personal documents, exported alerts, the data directory, credentials or model files.
 
 ## Verification
 

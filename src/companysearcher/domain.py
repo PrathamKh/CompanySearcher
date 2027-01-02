@@ -141,6 +141,12 @@ class JobPosting(_Model):
     access_mode: SourceAccessMode | None = None
     raw_hash: str | None = None
 
+    @property
+    def needs_description(self) -> bool:
+        return (
+            self.access_mode == SourceAccessMode.notify_only and not self.description_text.strip()
+        )
+
     @classmethod
     def create(cls, *, source: str, url: str, title: str, company: str, **kw: Any) -> JobPosting:
         pid = kw.pop("id", None) or make_posting_id(company, title, kw.get("location"))

@@ -24,8 +24,8 @@ def mark_applied(app_id: int, note: str = "Marked applied manually") -> None:
     if app.submitted_at:
         raise CompanySearcherError("Already recorded as submitted.")
     job = repos.get_posting(app.posting_id)
-    if not job or job.status != "open":
-        raise CompanySearcherError("This posting is not open.")
+    if not job:
+        raise CompanySearcherError("Posting not found.")
     repos.put(f"submitted:{app.id}", job.model_dump_json())
     set_status(app_id, ApplicationStatus.submitted, note)
 

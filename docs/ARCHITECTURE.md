@@ -13,12 +13,21 @@ company/title/location key links exact cross-listings; this can merge near-ident
 does not detect every spelling variant. A removal from a partial result set is not evidence
 of closure. Rechecks require an explicit negative source result. Manual postings cannot be
 independently rechecked; verify them on the actual portal. Never infer a restricted URL.
+Portal alert sources read user-saved CSV or email files in the private `alerts` directory.
+They do not fetch job links or contact mail providers. The dashboard also accepts direct
+uploads for one-time processing. Imported listings remain notify-only; linking one to an
+existing public API posting does not grant automation rights on the imported URL.
+Saved email cards have no description until completed by the user or a matching CSV. They
+can trigger notifications but cannot be drafted. Older alerts cannot erase a completed card.
 
 **Matching.** Search and personal filters run before ranking. Missing hard-filter fields can
 exclude a listing. Language-level parsing recognizes explicit CEFR requirements; ambiguous
 requirements, visa eligibility, currency and salary periods must be verified manually. The
 model can recommend fit and gaps but cannot authorize applications or add facts. A keyword-only
-mode is explicit, not an implicit fallback after a model error.
+mode is explicit, not an implicit fallback after a model error. Bundesagentur requests are
+limited to 20 detail lookups per source per scan. Hard filters run on every scan; successful
+local scores are cached by model routing, posting content, profile, preferences and query.
+Per-job failures are reported and do not prevent scoring the rest of a source.
 
 **Documents.** Only the original resume supplies candidate facts. Reviewed categories and exact
 character offsets link each fact to that text. Letters supply style hints and the original for
@@ -28,12 +37,15 @@ the user must check equivalent meaning, and changed quantities or locked entitie
 The original wording remains where a translation is unavailable. This prioritizes provenance
 over fluent but unverifiable generated paragraphs.
 
-Minimal changes the slots and profile/skills. Standard also includes job-matched letter content.
+Minimal changes the slots and profile/skills and reuses old letter paragraphs only when they
+match reviewed resume summaries or achievements verbatim. Standard includes job-matched letter content.
 Extended allows selection of experience lines. The format registry picks page size, headings,
 order and conventions, including a Europass-style layout (not an official Europass export).
 The app rebuilds text-based layouts instead of trying to preserve arbitrary binary DOCX/PDF
 layout. Personal attributes such as birth date and photographs are not inserted by the template;
-remove them from any unstructured source lines before importing. The reviewer checks each import.
+unclassified lines are omitted and flagged in QA. Review all categories and check mixed lines
+for personal information before confirming. Explicit language levels and native-language labels
+inform filtering; unclear proficiency is surfaced for verification, not promoted to a CEFR level.
 
 **Review.** Deterministic checks and the local proofreader report issues; no model edits locked
 facts to correct a typo. The PDF renderer has no network access. Text is read back from both

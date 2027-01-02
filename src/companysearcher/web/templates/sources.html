@@ -1,0 +1,63 @@
+<section class="panel" id="sources">
+  <h1>Job sources</h1>
+  <p>Open a portal yourself to search or create an alert. Searches open in a new tab only when you choose a link.</p>
+  <article>
+    <div class="grid">
+      <label>Role or keyword<input id="portal-role" placeholder="Software engineer"></label>
+      <label>Location<input id="portal-place" placeholder="Berlin"></label>
+    </div>
+    <div class="choices">
+    {% for key,link in [('linkedin','https://www.linkedin.com/jobs/search/'),('stepstone','https://www.stepstone.de/jobs/'),
+                         ('indeed','https://de.indeed.com/jobs'),('glassdoor','https://www.glassdoor.com/Job/jobs.htm'),
+                         ('google','https://www.google.com/search?q=jobs')] %}
+      <a class="portal" data-portal="{{key}}" href="{{link}}" target="_blank" rel="noreferrer">{{portals[key]}} ↗</a>
+    {% endfor %}
+    </div>
+    <small>Use the employer’s own careers page for Workday. These links are for manual searches, not automated scans.</small>
+  </article>
+  <div class="grid">
+    <article>
+      <h2>Import alerts</h2>
+      <p>Import a UTF-8 CSV or a saved job alert email. No links are fetched and no email account is connected.</p>
+      <form method="post" action="/import-jobs" enctype="multipart/form-data">{{auth()}}
+        <label>Export · up to 5 MB<input type="file" name="export" required accept=".csv,.eml"></label>
+        {{language_country()}}
+        <button>Import positions</button>
+      </form>
+    </article>
+    <article>
+      <h2>Scheduled imports</h2>
+      <p>Save exports here, then select the relevant portals in <a href="/#searches">Searches</a>.</p>
+      <pre class="path">{{alerts_dir}}</pre>
+      <p><b>CSV columns</b></p>
+      <code>job_url,title,company,description,location,country,language</code>
+      <p>The last three are optional. For .eml, use direct job links with a title and a “Company · Location” line. In Jobs, select Add description before drafting. Paste unsupported alerts below.</p>
+    </article>
+  </div>
+  <article id="paste">
+    <h2>Paste a posting</h2>
+    <form method="post" action="/paste">{{auth()}}
+      <label>Original job URL<input name="url" type="url" required placeholder="https://…"></label>
+      <div class="grid">{% for field in ['company','title','location'] %}
+        <label>{{field|title}}<input name="{{field}}" {% if field!='location' %}required{% endif %}></label>
+      {% endfor %}</div>
+      {{language_country()}}
+      <label>Description<textarea required name="description"></textarea></label>
+      <button>Score posting</button>
+    </form>
+  </article>
+  <article>
+    <h2>Public feeds</h2>
+    <p>Use Bundesagentur or Adzuna for broader searches. For a specific employer, enter its board ID in <a href="/#searches">Searches</a>.</p>
+    <p>Greenhouse · Lever · Lever EU · Ashby · SmartRecruiters</p>
+    <small>Set up Adzuna with <code>companysearcher secret adzuna_id</code> and <code>companysearcher secret adzuna_key</code>.</small>
+  </article>
+  <details><summary>Advanced provider permissions</summary>
+    <p>Only enable browser access with explicit permission. Provide a permitted static listing URL as provider:https://… in Searches. Login, robots or access blocks pause a provider for {{config.source_cooldown_days}} days. Local alert imports never require this setting.</p>
+    {% for name,mode in modes.items() %}<form method="post" action="/access" class="row">{{auth()}}
+      <input type="hidden" name="source" value="{{name}}"><b class="grow">{{portals.get(name,name)}} · {{mode}}</b>
+      {% if mode=='notify_only' %}<label><input type="checkbox" required name="enable"> I have permission</label><button>Enable</button>
+      {% else %}<button class="quiet">Notify only</button>{% endif %}
+    </form>{% endfor %}
+  </details>
+</section>

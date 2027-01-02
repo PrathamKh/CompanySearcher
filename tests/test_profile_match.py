@@ -82,3 +82,37 @@ def test_matching_requirements(fake_llm):
     fake_llm.queue(LLMTask.score, '{"fit":0.9,"explanation":"Good","gaps":["AWS"]}')
     match = score(job, q, Preferences(), p, fake_llm)
     assert match.score >= 0.7 and "AWS" in match.gaps and "Python" in match.explanation
+
+
+@pytest.mark.parametrize(
+    "source,expected",
+    [
+        ("Deutsch: Muttersprache", "native"),
+        ("Nederlands - moedertaal", "native"),
+        ("Français : langue maternelle", "native"),
+        ("English - Fluent (C1)", "C1"),
+        ("Deutsch fließend (B2)", "B2"),
+    ],
+)
+def test_explicit_language_levels(source, expected):
+    [item] = extract("Jane Smith\nLanguages: " + source).languages
+    assert item.level == expected
+    assert item.language == source.split(":")[0].split()[0]
+
+
+def test_keywords_are_alternatives_and_unknown_language_requires_review():
+    profile = review(extract("Jane Smith\nSkills: Python\nSprachen: Deutsch fließend"))
+    job = JobPosting.create(
+        source="manual",
+        url="https://example.org",
+        company="Example",
+        title="Developer",
+        description_text="Python, Deutsch C1",
+    )
+    q = SearchQuery(keywords=["Python"])
+    first = score(job, q, Preferences(), profile)
+    assert not first.hard_filter_reasons and "Verify de C1 proficiency" in first.gaps
+    q.keywords += ["Java", "Werkstudent", "SQL"]
+    assert score(job, q, Preferences(), profile).score == first.score
+    job.description_text = "Forklift driver"
+    assert score(job, SearchQuery(), Preferences(), profile).score < 0.6

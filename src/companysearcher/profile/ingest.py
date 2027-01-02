@@ -31,12 +31,27 @@ from companysearcher.interfaces import LLMClient
 
 EMAIL = re.compile(r"[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}")
 PHONE = re.compile(r"(?<!\w)\+?\d[\d ()-]{7,}\d(?!\w)")
-LANG = re.compile(r"([^\d,;:()]+?)\s*[:( -]*\b([ABC][12]|native)\b", re.I)
+LANG = re.compile(
+    r"^\s*([^\d,;:()]+?)\s*[:(–— -]*"
+    r"(?:(?:fluent|fließend|courant|vloeiend|level|niveau)\s*[:( -]*)?"
+    r"\b([ABC][12]|native|muttersprach(?:e|lich)|langue maternelle|moedertaal)\b",
+    re.I,
+)
+PERSONAL = re.compile(
+    r"^(?:geburtsdatum|geburtsort|geboren|familienstand|staatsangehörigkeit|"
+    r"date of birth|place of birth|marital status|nationality|birth date|"
+    r"date de naissance|situation familiale|geboortedatum|burgerlijke staat|"
+    r"anschrift|adresse|address|adres|persönliche daten|personal details)\b",
+    re.I,
+)
 SECTIONS = {
     FactKind.skill: [
         "skills",
         "technical skills",
         "kenntnisse",
+        "it-kenntnisse",
+        "it kenntnisse",
+        "fachkenntnisse",
         "fähigkeiten",
         "compétences",
         "vaardigheden",
@@ -135,7 +150,12 @@ def extract(
             content = tail.strip()
         if not content:
             continue
-        contact = not facts or EMAIL.search(content) or (phone and phone == content)
+        contact = (
+            not facts
+            or EMAIL.search(content)
+            or (phone and phone == content)
+            or PERSONAL.match(content)
+        )
         kind = FactKind.contact if contact else section
         parts = (
             re.split(r"[,;|•]", content)
@@ -227,7 +247,7 @@ def rebuild(profile: Profile) -> Profile:
             summaries.append(f.text)
         elif f.kind == FactKind.language:
             for name, level in LANG.findall(f.text):
-                level = "native" if level.lower() == "native" else level.upper()
+                level = level.upper() if re.fullmatch("[ABC][12]", level, re.I) else "native"
                 profile.languages.append(
                     LanguageSkill(language=name.strip(), level=CEFR(level), fact_ids=ids)
                 )

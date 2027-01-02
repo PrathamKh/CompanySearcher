@@ -42,6 +42,15 @@ def contains(text: str, term: str) -> bool:
     )
 
 
+def language_requirements(text: str, profile: Profile):
+    levels = {language(item.language): list(CEFR).index(item.level) for item in profile.languages}
+    for code, names in LANGS.items():
+        for level in re.findall(
+            rf"\b(?:{'|'.join(names)})\b[\s:,(–-]*(?:level\s*)?([ABC][12])\b", text, re.I
+        ):
+            yield code, CEFR(level.upper()), levels.get(code)
+
+
 def reasons(
     job: JobPosting, query: SearchQuery, pref: Preferences, profile: Profile | None
 ) -> list[str]:
@@ -84,15 +93,9 @@ def reasons(
     ):
         result.append("Blocked")
     if profile:
-        levels = {
-            language(item.language): list(CEFR).index(item.level) for item in profile.languages
-        }
-        for code, names in LANGS.items():
-            for level in re.findall(
-                rf"\b(?:{'|'.join(names)})\b[\s:,(–-]*(?:level\s*)?([ABC][12])\b", text, re.I
-            ):
-                if levels.get(code, -1) < list(CEFR).index(CEFR(level.upper())):
-                    result.append(f"{code} {level.upper()} required")
+        for code, level, actual in language_requirements(text, profile):
+            if actual is not None and actual < list(CEFR).index(level):
+                result.append(f"{code} {level} required")
     return list(dict.fromkeys(result))
 
 
@@ -125,9 +128,15 @@ def score(
     hits = [s for s in skills if contains(text, s)]
     gaps = [k for k in job.requirements if not any(contains(k, s) for s in skills)]
     coverage = len(hits) / max(1, len(hits) + len(gaps))
-    terms = query.keywords or query.titles
-    relevance = sum(contains(text, t) for t in terms) / len(terms) if terms else 1.0
-    rank = relevance if not skills else 0.6 * relevance + 0.4 * coverage
+    if profile:
+        gaps.extend(
+            f"Verify {code} {level} proficiency"
+            for code, level, actual in language_requirements(text, profile)
+            if actual is None
+        )
+    # Keyword and title groups are alternatives, not a checklist of requirements.
+    targeted = bool(query.keywords or query.titles or pref.titles)
+    rank = 1.0 if not skills else (0.6 + 0.4 * coverage if targeted else coverage)
     why = "Query matched. Skills: " + (", ".join(hits) or "no explicit match")
     if client and profile:
         evidence = "\n".join(f.text for f in profile.facts if f.kind != "contact")[:8000]

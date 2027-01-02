@@ -30,6 +30,40 @@ RESTRICTED = {
     "google": "google.com",
     "workday": "myworkdayjobs.com",
 }
+PORTALS = {
+    "linkedin": "LinkedIn",
+    "stepstone": "StepStone",
+    "indeed": "Indeed",
+    "glassdoor": "Glassdoor",
+    "google": "Google Jobs",
+    "workday": "Workday",
+}
+
+
+def listing_source(url: str) -> str:
+    """Classify user-supplied links, never grant browser permissions from this list."""
+    host = urlsplit(safe_url(url)).hostname or ""
+    for name, base in RESTRICTED.items():
+        domains = [base]
+        if name in ("stepstone", "indeed", "glassdoor", "google"):
+            domains += [
+                f"{name}.{suffix}" for suffix in ("de", "fr", "nl", "co.uk", "at", "be", "com")
+            ]
+        if any(host == domain or host.endswith("." + domain) for domain in domains):
+            return name
+    return "manual"
+
+
+def normalize_spec(spec: str) -> str:
+    name, sep, arg = spec.strip().partition(":")
+    name = name.strip().casefold()
+    if name in ("alerts", "adzuna"):
+        arg = arg.casefold()
+    return name + sep + arg.strip()
+
+
+def local_alerts(spec: str) -> bool:
+    return spec.startswith("alerts:") or (spec in RESTRICTED and access(spec) == Mode.notify_only)
 
 
 def provider(spec: str) -> str:
@@ -87,7 +121,10 @@ def validate_sources(specs: list[str]) -> None:
         raise ConfigError("Select at least one search source.")
     for spec in specs:
         base, _, url = spec.partition(":")
-        if base in RESTRICTED:
+        if base == "alerts":
+            if url not in PORTALS:
+                raise ConfigError("Choose alerts:linkedin, alerts:stepstone or another portal.")
+        elif base in RESTRICTED:
             if url:
                 check_url(base, url)
             elif access(base) == Mode.scrape_opt_in:

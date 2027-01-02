@@ -83,6 +83,51 @@ def test_overlapping_run():
         pytest.fail("concurrent scan")
 
 
+def test_failed_score_is_retried_without_losing_other_jobs(fake_llm, notifier):
+    from companysearcher.domain import LLMTask
+
+    repos.save_profile(review(extract("Jane Example\nSkills: Python")))
+    q = SearchQuery(sources=["greenhouse:acme"])
+
+    class Jobs(Feed):
+        def search(self, query):
+            return [
+                JobPosting.create(
+                    source=self.name,
+                    title=f"Developer {i}",
+                    company="Acme",
+                    description_text="Python",
+                    url=f"https://example.org/{i}",
+                )
+                for i in range(3)
+            ]
+
+    good = '{"fit":1,"explanation":"match"}'
+    fake_llm.queue(LLMTask.score, good, "invalid", good, good)
+
+    def scan():
+        return run(q, client=fake_llm, factory=Jobs, notify=notifier.send)
+
+    first = scan()
+    assert first.errors and first.found == 2 and len(fake_llm.calls) == 3
+    assert scan().found == 3 and len(fake_llm.calls) == 4
+    assert scan().new == 0 and len(fake_llm.calls) == 4
+
+
+def test_closed_listing_can_record_past_submission():
+    from companysearcher.tracker import reports
+
+    job = JobPosting.create(
+        source="manual", company="Example", title="Dev", url="https://example.org"
+    )
+    repos.upsert_posting(job)
+    app_id = service.track(job.id, job.company, job.title)
+    repos.mark_closed(job.id)
+    reports.mark_applied(app_id)
+    assert reports.get(app_id).next_followup_at
+    assert repos.get_posting(job.id).status == "closed"
+
+
 def test_followup_drafts_only(monkeypatch):
     app_id = service.track("manual", "Acme", "Dev")
     service.set_status(
@@ -182,6 +227,21 @@ def test_dashboard_review_and_schedule():
         )
         repos.upsert_posting(job, 1)
         assert job.title in c.get("/").text
+        missing = c.post(f"/prepare/{job.id}", data={"csrf": csrf, "slots_only": True})
+        assert missing.status_code == 400 and "no job description" in missing.text
+        completed = c.post(
+            "/paste",
+            data={
+                "csrf": csrf,
+                "url": job.url,
+                "title": job.title,
+                "company": job.company,
+                "description": "Build Python applications.",
+                "country": job.country,
+                "language": job.language,
+            },
+        )
+        assert completed.status_code == 200 and "Build Python applications." in completed.text
         view = c.post(f"/prepare/{job.id}", data={"csrf": csrf, "slots_only": True})
         assert view.status_code == 200 and "Approve this version" in view.text
         row = service.list_applications()[0]

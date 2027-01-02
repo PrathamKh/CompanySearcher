@@ -6,14 +6,28 @@
 {% for a in job.also_listed %}<br><a href="{{a.url}}" rel="noreferrer" target="_blank">Also listed on {{a.source}}</a>{% endfor %}
 {% if match %}<p><b>{{"%.0f"|format(match.score*100)}}%</b> · {{match.explanation}}</p>
 {% if match.gaps %}<p>Check gaps: {{match.gaps|join(', ')}}</p>{% endif %}{% endif %}
-<details><summary>Posting text</summary><pre>{{job.description_text}}</pre></details>
+{% if job.description_text %}<details><summary>Posting text</summary><pre>{{job.description_text}}</pre></details>{% endif %}
 {% if uncertain %}<p class="notice">Submission attempted but not confirmed. Do not resubmit.
 Check the portal or your email for a receipt before marking this application as applied.</p>
 {% elif job.status=='open' and not (current and current.submitted_at) %}
+{% if job.needs_description %}
+<p class="notice">This alert contains only a job card. Open the job page above, verify the details and paste the full description before preparing documents.</p>
+<form action="/paste" method="post">{{auth()}}
+{% for field in ['url','title','company','location'] %}<input type="hidden" name="{{field}}" value="{{job[field] or ''}}">{% endfor %}
+<div class="grid">
+  <label>Country code<input name="country" value="{{job.country or ''}}" placeholder="DE, GB, NL, FR or US"></label>
+  <label>Document language code<input name="language" value="{{job.language or ''}}" placeholder="de, en, nl, fr or leave blank for country default"></label>
+</div>
+<label>Full job description<textarea required name="description"></textarea></label>
+<button>Save description and rescore</button>
+</form>
+{% elif ready and (not current or current.status in ['discovered','shortlisted','drafted','approved']) %}
 <form action="/prepare/{{job.id}}" method="post" class="row">{{auth()}}
 <label>Scope <select name="scope">{% for scope in ['minimal','standard','extended'] %}<option {% if scope==config.oneclick_scope %}selected{% endif %}>{{scope}}</option>{% endfor %}</select></label>
 <button>Prepare application</button><button class="quiet" name="slots_only" value="true">Slots only · no model</button></form>
+{% elif not ready %}<p class="notice"><a href="/#profile">Import and confirm your profile</a> to prepare documents.</p>{% endif %}
 {% endif %}</article>
+{% if review_error %}<p class="notice">{{review_error}}</p>{% endif %}
 {% if draft %}<section id="review"><h2>Review · {{current.status}}</h2>
 <article><b>{{draft.layout.name}} · {{draft.layout.language}}</b><p>{{draft.layout.reason}}</p>
 {% for i in report.issues %}<p class="{{i.severity}}">{{i.severity|upper}} · {{i.message}} {{i.location or ''}}</p>{% endfor %}
@@ -28,16 +42,17 @@ Check the portal or your email for a receipt before marking this application as 
 <ul>{% for question in pending %}<li>{{question}}</li>{% endfor %}</ul>
 Open the original posting and check its status before completing it manually.</aside>{% endif %}
 {% for name in previews %}<a href="/documents/{{current.id}}/{{name}}">{{name}}</a> {% endfor %}
-{% if not uncertain and job.status=='open' %}
+{% if not uncertain and not review_error and job.status=='open' %}
 {% if current.status=='drafted' %}
 <form method="post" action="/approve/{{current.id}}">{{auth()}}<input type="hidden" name="version" value="{{version}}">
 <label><input type="checkbox" required name="proofread"> I checked the PDFs, wording, language and facts against my resume.</label>
 <button>Approve this version · does not submit</button></form>
-{% elif current.status=='approved' and job.access_mode!='notify_only' %}<p>For a supported public form, run <code>companysearcher apply {{current.id}}</code> to preview. Add <code>--live</code> for interactive application. Use <code>--suggest</code> to request local contact-field suggestions.</p>
+{% elif current.status=='approved' and can_assist %}<p>For a supported public form, run <code>companysearcher apply {{current.id}}</code> to preview. Add <code>--live</code> for interactive application. Use <code>--suggest</code> to request local contact-field suggestions.</p>
 {% elif current.status=='approved' %}<p>Manual application only. Use the reviewed files on the original posting.</p>{% endif %}{% endif %}
 </article></section>{% endif %}
 <section id="history"><h2>Tracking</h2><article>
-{% if not (current and current.submitted_at) and job.status=='open' %}
+{% if not (current and current.submitted_at) %}
+{% if job.status!='open' %}<p>Closed listing. You can still record an application you submitted earlier.</p>{% endif %}
 <form method="post" action="/track/{{job.id}}">{{auth()}}<label><input required type="checkbox"> I confirmed that this application was submitted</label>
 <button name="state" value="submitted">Mark as applied</button></form>{% endif %}
 <form method="post" action="/track/{{job.id}}" class="row">{{auth()}}

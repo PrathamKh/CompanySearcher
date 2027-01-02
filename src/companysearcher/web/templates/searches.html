@@ -1,0 +1,79 @@
+<section class="panel" id="searches">
+  <div class="intro"><h1>Saved searches</h1><a href="/#editor" class="button">New search</a></div>
+  {% if request.query_params.get('saved') %}<p role="status" class="success">Schedule saved. Choose Scan now to see results immediately.</p>{% endif %}
+  {% for row,q in searches %}
+  <article class="row">
+    <div class="grow"><h3>{{row.name}}</h3>
+      <small>{{row.cron}} · {{'Keyword only' if not q.use_model else 'Local model'}} ·
+        {% if times.get(row.name) %}Next: {{times[row.name].strftime('%d %b %H:%M %Z')}}{% else %}Paused{% endif %}
+      </small>
+      <br>{{q.sources|join(', ')}} · {{(q.titles+q.keywords+q.locations)|join(', ')}}
+    </div>
+    <a href="/?edit={{row.id}}#editor">Edit</a>
+    {% if row.enabled %}
+      <form method="post" action="/scan">{{auth()}}<input type="hidden" name="name" value="{{row.name}}"><button>Scan now</button></form>
+      <form method="post" action="/search/remove">{{auth()}}<input type="hidden" name="name" value="{{row.name}}"><button class="quiet">Pause</button></form>
+    {% else %}
+      <form method="post" action="/search/enable">{{auth()}}<input type="hidden" name="name" value="{{row.name}}"><button>Resume</button></form>
+    {% endif %}
+  </article>
+  {% else %}<p>Choose a feed or a folder of exported alerts below. Keep the dashboard server running for scheduled scans.</p>{% endfor %}
+  <article id="editor">
+    <h2>{{'Edit search' if edit else 'Create a search'}}</h2>
+    <form method="post" action="/search">{{auth()}}
+      <div class="grid">
+        <label>Name<input required name="name" placeholder="Berlin roles" value="{{edit.name if edit else ''}}" {% if edit %}readonly{% endif %}></label>
+        <label>Keywords (any)<input name="keywords" placeholder="Python, developer" value="{{query.keywords|join(', ')}}"></label>
+        <label>Locations<input name="location" placeholder="Berlin, Hamburg" value="{{query.locations|join(', ')}}"></label>
+      </div>
+      <fieldset><legend>Public job feeds</legend>
+        <div class=" choices">
+        {% for spec in boards %}
+          <label><input type="checkbox" name="provider" value="{{spec}}" {% if spec in query.sources %}checked{% endif %}>
+            {{'Bundesagentur · Germany' if spec=='bundesagentur' else 'Adzuna · '+spec.split(':')[1]|upper}}</label>
+        {% endfor %}
+        </div>
+        <small>Bundesagentur needs no personal key. Adzuna requires keys in the OS keyring.</small>
+        <label>Employer boards or other sources, comma separated
+          <input name="sources" value="{{extra_sources|join(', ')}}" placeholder="greenhouse:stripe, lever:spotify">
+        </label>
+        <small>Use an employer board ID with greenhouse:, lever:, lever-eu:, ashby: or smartrecruiters:. <a href="/#sources">Source guide</a></small>
+      </fieldset>
+      <fieldset><legend>Saved portal alerts · local files only</legend>
+        <div class="choices">
+        {% for name,label in portals.items() %}
+          <label><input type="checkbox" name="provider" value="alerts:{{name}}" {% if 'alerts:'+name in query.sources %}checked{% endif %}> {{label}}</label>
+        {% endfor %}
+        </div>
+        <small>Reads your CSV and .eml exports from <code>{{alerts_dir}}</code>. No scraping. <a href="/#sources">Open job portals and see formats</a></small>
+      </fieldset>
+      <details {% if edit %}open{% endif %}><summary>Job filters and result limit</summary>
+        <p>Separate values with commas. Missing location, language or work arrangement can exclude a listing.</p>
+        <div class="grid">
+          <label>Job titles<input name="titles" value="{{query.titles|join(', ')}}"></label>
+          <label>Country codes<input name="countries" value="{{query.countries|join(', ')}}" placeholder="DE, GB, NL"></label>
+          <label>Posting languages<input name="languages" value="{{query.languages|join(', ')}}" placeholder="de, en"></label>
+          {{remote(query.remote)}}
+          <label>Maximum age in days<input type="number" name="max_age_days" min="1" value="{{query.max_age_days or ''}}"></label>
+          <label>Result limit<input type="number" min="1" max="500" required name="limit" value="{{query.limit}}"></label>
+        </div>
+      </details>
+      <div class="grid">
+        <label>Local schedule · cron<input required name="cron" list="frequencies" value="{{edit.cron if edit else config.scan_cron}}"></label>
+        <datalist id="frequencies"><option value="0 8 * * *">Daily at 08:00</option><option value="0 */4 * * *">Every four hours</option><option value="0 8 * * mon-fri">Weekdays at 08:00</option></datalist>
+        <label>Alert score (0–1)<input required type="number" name="threshold" min="0" max="1" step="any" value="{{query.threshold if query.threshold is not none else config.match_threshold}}"></label>
+      </div>
+      <label><input type="checkbox" name="offline" {% if not query.use_model %}checked{% endif %}> Keyword-only scan · no model needed</label>
+      <label><input type="checkbox" name="auto_prepare" {% if query.auto_prepare %}checked{% endif %}> Prepare new matches for review, never submit</label>
+      <button>{{'Update and enable' if edit else 'Save schedule'}}</button>
+      <button name="scan_now" value="true" class="quiet">Save and scan now</button>
+      {% if edit %}<a href="/#searches">Cancel edit</a>{% endif %}
+    </form>
+  </article>
+  <div id="history-runs"><h2>Scan history</h2>
+    {% for entry in runs %}<article>
+      <b>{{entry.search_name}}</b> · {{entry.started_at.strftime('%d %b %H:%M UTC')}} · {{entry.found}} matches / {{entry.new}} new
+      {% if entry.errors %}<pre class="blocker">{{entry.errors}}</pre>{% elif not entry.finished_at %} · Running{% endif %}
+    </article>{% else %}<p>No scans yet.</p>{% endfor %}
+  </div>
+</section>

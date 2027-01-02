@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     toast: bool = True
     port: int = Field(default=8765, ge=1024, le=65535)
     languagetool_dir: Path | None = None
+    home: Path | None = None
 
 
 def browser_options() -> dict[str, str]:
@@ -65,9 +66,12 @@ def _ensure(path: Path) -> Path:
 
 
 def data_dir() -> Path:
-    home = os.environ.get("COMPANYSEARCHER_HOME")
-    base = Path(home) if home else Path(user_data_dir("CompanySearcher", appauthor=False))
-    return _ensure(base)
+    base = get_settings().home or Path(user_data_dir("CompanySearcher", appauthor=False))
+    return _ensure(base.expanduser().resolve())
+
+
+def alerts_dir() -> Path:
+    return _ensure(data_dir() / "alerts")
 
 
 def db_path() -> Path:

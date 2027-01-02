@@ -155,6 +155,7 @@ def search(
             auto_prepare=auto_prepare,
         )
     )
+    q.sources = [policy.normalize_spec(spec) for spec in q.sources]
     policy.validate_sources(q.sources)
     if save:
         repos.save_search(save, q, cron or config.get_settings().scan_cron)
@@ -208,15 +209,15 @@ def add(
     description: Path,
     location: str = "",
     country: str = "",
-    language: str = "en",
+    language: str = "",
 ):
     """Score a manually supplied listing without fetching its URL."""
     typer.echo(paste(url, title, company, location, read_text(description), country, language).id)
 
 
 @command
-def import_jobs(file: Path, language: str = "en", country: str = ""):
-    """Import an existing JobSpy CSV as manual listings without fetching URLs."""
+def import_jobs(file: Path, language: str = "", country: str = ""):
+    """Import a JobSpy CSV or saved .eml alert without fetching URLs."""
     from companysearcher.connectors.manual import import_csv
 
     for job in import_csv(file, language, country):

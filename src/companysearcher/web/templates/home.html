@@ -1,74 +1,123 @@
-{% extends "base.html" %}{% block content %}
-<div class="intro"><div><small>APPLICATION WORKSPACE</small><h1>Open positions</h1>
-<span>{{jobs|length}} open · {{apps|length}} tracked · {{due|length}} follow-ups due</span></div>
-<a href="#searches" class="button">Set up a search</a></div>
-<details><summary id="model">Checking local models…</summary><pre id="diagnostics"></pre></details>
-{% if not profile or not profile.reviewed %}<p class="notice">Before drafting, <a href="#profile">import and confirm your resume</a>. Keyword scans are available without a model.</p>{% endif %}
-{% if request.query_params.get('queued') %}<p class="notice">Scan requested. Refresh to see the latest results and run history.</p>{% endif %}
-<section id="jobs">
-<details><summary>Paste a posting · no page fetch</summary>
-<form method="post" action="/paste">{{auth()}}<div class="grid">
-{% for field in ['url','company','title','location','country','language'] %}
-<label>{{field|title}}<input name="{{field}}" {% if field in ['url','company','title'] %}required{% endif %}
-{% if field=='language' %}value="en"{% endif %}></label>{% endfor %}</div>
-<label>Description<textarea required name="description"></textarea></label><button>Score posting</button></form></details>
-{% for job,score in jobs %}
-<article class="row"><div class="score">{{"%.0f"|format((score or 0)*100)}}%</div><div class="grow">
-<a class="title" href="/jobs/{{job.id}}">{{job.title}}</a><br>{{job.company}} · {{job.location or 'Location not provided'}}
-<br><small>{{job.source}} · {{job.language or 'Language unknown'}} · {{job.access_mode or 'Manual'}}</small>
-{% for alt in job.also_listed %}<br><a href="{{alt.url}}" rel="noreferrer" target="_blank">Also listed on {{alt.source}}</a>{% endfor %}</div>
-{% if job.id in submitted %}<b>Applied</b>
-{% elif job.id in attempted %}<a href="/jobs/{{job.id}}">Verify receipt</a>
-{% else %}<form method="post" action="/prepare/{{job.id}}">{{auth()}}<button>Prepare application</button></form>{% endif %}</article>
-{% else %}<article><b>No open positions yet.</b> Save a search below and choose Scan now, or paste a posting.</article>{% endfor %}
-<details><summary>Prepare new matches in a batch</summary><form action="/batch" method="post">{{auth()}}
-<label>Minimum score<input type="number" name="threshold" min="0" max="1" step=".01" value=".8"></label>
-<button>Prepare unprocessed alerts</button></form></details></section>
-<section id="searches"><h2>Saved searches</h2>
-{% for n,c,q in searches %}<article class="row"><div class="grow"><b>{{n}}</b> · {{c}}<br>{{q.sources|join(', ')}} · {{q.keywords|join(', ')}}</div>
-<form method="post" action="/scan">{{auth()}}<input type="hidden" name="name" value="{{n}}"><button>Scan now</button></form>
-<form method="post" action="/search/remove">{{auth()}}<input type="hidden" name="name" value="{{n}}"><button class="quiet">Disable</button></form></article>{% endfor %}
-<article><h3>New or updated search</h3>
-<form method="post" action="/search">{{auth()}}<div class="grid">
-<label>Name<input required name="name" placeholder="Berlin roles"></label>
-<label>Sources, comma separated<input required name="sources" placeholder="greenhouse:stripe, lever:spotify"></label>
-<label>Keywords (any)<input name="keywords" placeholder="Python, developer"></label>
-<label>Locations<input name="location" placeholder="Berlin, Hamburg"></label>
-<label>Languages<input name="languages" placeholder="de, en"></label>
-<label>Schedule · local cron<input required name="cron" value="{{config.scan_cron}}"></label>
-<label>Alert score<input type="number" name="threshold" min="0" max="1" step=".01" value="{{config.match_threshold}}"></label></div>
-<label><input type="checkbox" name="offline"> Keyword-only scan · no model needed</label>
-<label><input type="checkbox" name="auto_prepare"> Prepare new matches for review, never submit</label><button>Save schedule</button></form></article>
-<details><summary>Source permissions</summary>
-<p>Only allow browser access where you have permission. Some sites prohibit automation. Blocks pause a provider for {{config.source_cooldown_days}} days.</p>
-{% for name,mode in modes.items() %}<form method="post" action="/access" class="row">{{auth()}}
-<input type="hidden" name="source" value="{{name}}"><b class="grow">{{name}} · {{mode}}</b>
-{% if mode=='notify_only' %}<label><input type="checkbox" required name="enable"> I have permission</label><button>Enable</button>
-{% else %}<button class="quiet">Notify only</button>{% endif %}</form>{% endfor %}</details>
-<details><summary>Run history</summary>{% for run in runs %}<p>{{run.search_name}} · {{run.started_at}} UTC · {{run.found}} matches / {{run.new}} new · {{run.errors or ('Finished' if run.finished_at else 'Running')}}</p>{% endfor %}</details></section>
-<section id="tracker"><h2>Application tracker</h2>
-{% for state,count in funnel.items() %}<span class="pill">{{state}} · {{count}}</span>{% endfor %}
-{% for a,text in due %}<article><b>{{a.company}} · Follow-up draft</b><pre>{{text}}</pre>
-<form action="/followup/{{a.id}}" method="post">{{auth()}}<button>Mark follow-up sent manually</button></form></article>{% endfor %}
-{% for a in apps %}<article class="row"><a class="grow" href="/jobs/{{a.posting_id}}">#{{a.id}} · {{a.company}} · {{a.title}}</a>{% if not a.submitted_at and a.posting_id in attempted %}<span class="warning">Verify receipt</span>{% elif pending.get(a.id) %}<span class="warning">Needs your input</span>{% endif %}<b>{{a.status}}</b></article>{% endfor %}</section>
-<section id="inbox"><h2>Inbox</h2>
-{% for alert in alerts %}<article><small>{{alert.created_at.strftime('%d %b · %H:%M UTC')}}</small><h3>{{alert.title}}</h3><pre>{{alert.body}}</pre>
-{% if alert.payload.posting_id %}<a href="/jobs/{{alert.payload.posting_id}}">Review job</a>{% endif %}</article>
-{% else %}<p>Alerts and scan errors will appear here.</p>{% endfor %}</section>
-<section id="profile"><h2>Source profile</h2><article>
-<form method="post" action="/profile" enctype="multipart/form-data">{{auth()}}
-<label>Resume · PDF, DOCX, TXT or Markdown<input type="file" required name="resume"></label>
-<label>Cover letter · optional, style only<input type="file" name="letter"></label>
-<label><input type="checkbox" name="offline"> Import without a model</label><button>Import and replace profile</button></form></article>
-{% if profile %}<article><h3>{{'Verified' if profile.reviewed else 'Check each line'}} · {{profile.facts|length}} facts</h3>
-<form method="post" action="/profile/review">{{auth()}}<input type="hidden" name="version" value="{{profile_version(profile)}}">
-<div class="grid">{% for key in ['name','email','phone','city'] %}<label>{{key|title}}<input name="{{key}}" value="{{profile.identity[key] or ''}}"></label>{% endfor %}</div>
-{% for fact in profile.facts %}<div class="row"><span class="grow">{{fact.text}}</span><select name="{{fact.id}}" aria-label="Category {{loop.index}}">
-{% for kind in categories %}<option {% if fact.kind==kind %}selected{% endif %}>{{kind}}</option>{% endfor %}</select></div>{% endfor %}
-<label><input type="checkbox" name="checked" required> I checked the facts, contact details and categories against my resume.</label><button>Confirm profile</button></form></article>{% endif %}
-{% if profile and profile.reviewed %}
-<article><h3>Reusable translations</h3><p>Review translations of your profile and achievements once per language. Titles, credentials and skills stay locked.</p>
-<form action="/translate" method="post">{{auth()}}<select name="lang" aria-label="Translate to">{% for code in ['de','en','fr','nl'] %}<option>{{code}}</option>{% endfor %}</select>
-<button>Propose translations locally</button></form></article>{% endif %}
-<details><summary>Preferences and work authorization</summary><form method="post" action="/preferences">{{auth()}}<textarea rows="16" name="payload">{{prefs}}</textarea><button>Save preferences</button></form></details></section>
+{% extends "base.html" %}
+{% block content %}
+{% macro remote(value) %}
+<label>Work arrangement
+  <select name="remote"><option value="">Any arrangement</option>
+    {% for mode in remote_modes %}<option value="{{mode}}" {% if mode==value %}selected{% endif %}>{{mode|title}}</option>{% endfor %}
+  </select>
+</label>
+{% endmacro %}
+{% macro language_country() %}
+<div class="grid">
+  <label>Country code<input name="country" placeholder="DE, GB, NL, FR or US"></label>
+  <label>Document language<select name="language">
+    <option value="">Use country default</option>
+    {% for code, lang in [('de','German'),('en','English'),('fr','French'),('nl','Dutch')] %}
+      <option value="{{code}}">{{lang}}</option>
+    {% endfor %}
+  </select></label>
+</div>
+{% endmacro %}
+
+<div class="workspace">
+  <small>LOCAL WORKSPACE</small>
+  <details class="diagnostics"><summary id="model">Check local model status</summary><pre id="diagnostics"></pre></details>
+</div>
+<section class="panel" id="jobs">
+  <div class="intro">
+    <div><h1>Open positions</h1>
+    <span>{{jobs|length}} open · {{apps|length}} tracked · {{due|length}} follow-ups due</span></div>
+    <div class="actions"><a class="button quiet" href="/#sources">Import jobs</a><a class="button" href="/#searches">Set up a search</a></div>
+  </div>
+  {% if run_result %}
+    <div role="status" class="{{'notice' if run_result.errors else 'success'}}">
+      <b>{{run_result.search_name}}</b> · {{run_result.found}} matches · {{run_result.new}} new alerts
+      {% if run_result.errors %}<pre>{{run_result.errors}}</pre><a href="/#searches">Review search settings</a>{% endif %}
+    </div>
+  {% endif %}
+  {% if request.query_params.get('imported') %}
+    <p class="success">Imported or updated {{request.query_params.imported}} unique positions. Closed listings skipped: {{request.query_params.skipped}}.</p>
+  {% endif %}
+  {% if not profile or not profile.reviewed %}
+    <p class="notice">You can search now. Before drafting, <a href="/#profile">import and confirm your resume</a>.</p>
+  {% endif %}
+  <div class="actions portals">
+    <a href="/#sources">Search LinkedIn &amp; StepStone</a>
+    <a href="/#paste">Paste a posting</a>
+    <a href="/#history-runs">Scan history</a>
+  </div>
+  {% if jobs %}
+  <div class="grid filters">
+    <label>Filter positions<input type="search" id="job-filter" placeholder="Role, company or location"></label>
+    <label>Source<select id="job-source"><option value="">All sources</option>
+      {% for src in jobs|map(attribute='0.source')|unique|sort %}<option value="{{src}}">{{portals.get(src,src)}}</option>{% endfor %}
+    </select></label>
+    <label>Progress<select id="job-progress"><option value="">All stages</option><option value="unapplied">Not applied</option><option value="applied">Applied</option></select></label>
+  </div>
+  <p id="no-results" hidden>No positions match these filters. Try removing a filter.</p>
+  {% endif %}
+  {% for job,score in jobs %}
+  <article class="row position" data-source="{{job.source}}" data-progress="{{'applied' if job.id in submitted else 'unapplied'}}">
+    <div class="score">{{"%.0f"|format((score or 0)*100)}}%</div>
+    <div class="grow">
+      <a class="title" href="/jobs/{{job.id}}">{{job.title}}</a><br>{{job.company}} · {{job.location or 'Location not provided'}}
+      <br><small>{{portals.get(job.source,job.source)}} · {{job.language or 'Language unknown'}} · {{'Manual application' if job.access_mode=='notify_only' else 'Check application form'}}</small>
+      {% for alt in job.also_listed %}<br><a href="{{alt.url}}" rel="noreferrer" target="_blank">Also listed on {{portals.get(alt.source,alt.source)}}</a>{% endfor %}
+    </div>
+    <a href="{{job.url}}" rel="noreferrer" target="_blank">View posting ↗</a>
+    {% if job.id in submitted %}<b>Applied</b>
+    {% elif job.id in attempted %}<a href="/jobs/{{job.id}}">Verify receipt</a>
+    {% elif job.needs_description %}<a href="/jobs/{{job.id}}">Add description</a>
+    {% elif profile and profile.reviewed %}
+    <form method="post" action="/prepare/{{job.id}}">{{auth()}}
+      <button>Prepare application</button>
+      <button class="quiet" name="slots_only" value="true">No model</button>
+    </form>
+    {% else %}<a href="/#profile">Set up profile</a>{% endif %}
+  </article>
+  {% else %}
+  <article class="empty">
+    <h2>Find your first positions</h2>
+    <p>Run a scheduled search against public feeds, or import your own job alerts. No account or model is needed for keyword matching.</p>
+    <div class="actions"><a href="/#searches">Search public feeds</a><a href="/#sources">Choose a job portal</a></div>
+  </article>
+  {% endfor %}
+  {% if profile and profile.reviewed %}
+  <details><summary>Prepare new matches in a batch</summary><form action="/batch" method="post">{{auth()}}
+    <label>Minimum match (0–1)<input type="number" name="threshold" min="0" max="1" step=".01" value=".8"></label>
+    <label><input type="checkbox" name="slots_only"> Use templates only, without a model</label>
+    <button>Prepare unprocessed alerts</button></form></details>
+  {% endif %}
+</section>
+{% include "searches.html" %}
+{% include "sources.html" %}
+<section class="panel" id="tracker">
+  <div class="intro"><h1>Application tracker</h1><a href="/tracker.csv" class="button quiet" download>Export CSV</a></div>
+  {% for state,count in funnel.items() %}<span class="pill">{{state|replace('_',' ')|title}} · {{count}}</span>{% endfor %}
+  {% for a,text in due %}<article><b>{{a.company}} · Follow-up draft</b><pre>{{text}}</pre>
+    <form action="/followup/{{a.id}}" method="post">{{auth()}}<button>Mark follow-up sent manually</button></form></article>
+  {% endfor %}
+  {% for a in apps %}<article class="row">
+    <div class="grow"><a href="/jobs/{{a.posting_id}}">#{{a.id}} · {{a.company}} · {{a.title}}</a>
+      {% if a.next_followup_at %}<br><small>Next follow-up · {{a.next_followup_at.strftime('%d %b %Y')}} UTC</small>{% endif %}
+    </div>
+    {% if not a.submitted_at and a.posting_id in attempted %}<span class="warning">Verify receipt</span>
+    {% elif not a.submitted_at and pending.get(a.id) %}<span class="warning">Needs your input</span>{% endif %}
+    <b>{{a.status|replace('_',' ')|title}}</b>
+  </article>{% else %}<article>Shortlist a job or prepare documents to start tracking it.</article>{% endfor %}
+</section>
+<section class="panel" id="inbox">
+  <h1>Inbox</h1><p>Up to 50 messages, unread first.</p>
+  {% for id,read,alert in alerts %}
+  <article>
+    <small>{{alert.created_at.strftime('%d %b · %H:%M UTC')}} · {{'Read' if read else 'Unread'}}</small>
+    <h3>{{alert.title}}</h3><pre>{{alert.body}}</pre>
+    <div class="actions">
+      {% if alert.payload.posting_id %}<a href="/jobs/{{alert.payload.posting_id}}">Review job</a>{% endif %}
+      {% if not read %}<form method="post" action="/inbox/read">{{auth()}}<button class="quiet" name="item" value="{{id}}">Mark read</button></form>{% endif %}
+    </div>
+  </article>
+  {% else %}<article>New matches, reminders and scan errors will appear here.</article>{% endfor %}
+</section>
+{% include "profile.html" %}
 {% endblock %}

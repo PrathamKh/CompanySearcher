@@ -28,7 +28,7 @@ from companysearcher.errors import CompanySearcherError, SourceBlockedError
 from companysearcher.interfaces import LLMClient
 from companysearcher.llm.runtime import local_client
 from companysearcher.notify.channels import send
-from companysearcher.pipeline.scan import lock, recheck
+from companysearcher.pipeline.scan import EXPECTED, error_text, lock, recheck
 from companysearcher.profile.ingest import validate
 from companysearcher.qa.checks import check
 from companysearcher.render.documents import render
@@ -54,6 +54,10 @@ def load(pid: str) -> tuple[JobPosting, Profile]:
     job, profile = repos.get_posting(pid), repos.load_profile()
     if not job or job.status != "open":
         raise CompanySearcherError("Posting not found or closed.")
+    if job.needs_description:
+        raise CompanySearcherError(
+            "This alert has no job description. Open it in Jobs and paste the full posting first."
+        )
     if not profile:
         raise CompanySearcherError("Import a resume first.", "companysearcher ingest RESUME")
     validate(profile)
@@ -328,4 +332,17 @@ def batch(threshold: float, slots_only: bool = False) -> list[Path]:
         for a in service.list_applications()
         if a.status not in ("discovered", "shortlisted")
     }
-    return [prepare(r.id, slots_only) for r in rows if r.id not in skip]
+    completed = []
+    failures = []
+    for row in rows:
+        if row.id in skip:
+            continue
+        try:
+            completed.append(prepare(row.id, slots_only))
+        except EXPECTED as exc:
+            failures.append(f"{row.id}: {error_text(exc)}")
+    if failures:
+        summary = f"Prepared {len(completed)}; {len(failures)} failed. See the tracker and inbox."
+        send(Notification(kind="run_failed", title=summary, body="\n".join(failures)))
+        raise CompanySearcherError(summary)
+    return completed
